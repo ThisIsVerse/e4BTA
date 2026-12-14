@@ -31,7 +31,7 @@ final class SteamLifecycle implements AutoCloseable {
             librariesLoaded = true;
         }
         if (autoStartSteam) {
-            startSteamOnWindows();
+            startSteamIfNeeded();
         }
         try {
             if (!api.init()) {
@@ -53,13 +53,19 @@ final class SteamLifecycle implements AutoCloseable {
         autoStartSteam = enabled;
     }
 
-    private void startSteamOnWindows() {
-        if (!System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")
-                || api.isSteamRunning()) {
+    private void startSteamIfNeeded() {
+        if (api.isSteamRunning()) {
             return;
         }
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         try {
-            new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", "steam://").start();
+            if (os.contains("win")) {
+                new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", "steam://").start();
+            } else if (os.contains("mac") || os.contains("darwin")) {
+                new ProcessBuilder("open", "steam://").start();
+            } else {
+                return;
+            }
             long deadline = System.currentTimeMillis() + 15_000;
             while (!api.isSteamRunning() && System.currentTimeMillis() < deadline) {
                 Thread.sleep(250);

@@ -828,7 +828,7 @@ final class SteamLobbyManager implements AutoCloseable {
         }
         clearHostLobby();
         friends.clearRichPresence();
-        lostOwner.runtimeFailed(new IOException(detail));
+        lostOwner.lobbyLost(detail);
     }
 
     private void loseGuestLobby() {

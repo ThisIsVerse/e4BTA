@@ -92,7 +92,22 @@ final class SteamNativeLibraryLoader implements SteamLibraryLoader {
     static NativeNames nativeNames(String osName, String architecture) throws IOException {
         String os = osName.toLowerCase(Locale.ROOT);
         String arch = architecture.toLowerCase(Locale.ROOT);
-        if (!(arch.equals("amd64") || arch.equals("x86_64") || arch.equals("x64"))) {
+        boolean x64 = arch.equals("amd64") || arch.equals("x86_64") || arch.equals("x64");
+        boolean arm64 = arch.equals("aarch64") || arch.equals("arm64");
+        if (os.contains("mac") || os.contains("darwin")) {
+            if (x64 || arm64) {
+                return new NativeNames(
+                        arm64 ? "macos-arm64" : "macos-x64",
+                        "libsteam_api.dylib",
+                        "libsteamworks4j.dylib"
+                );
+            }
+            throw new IOException(
+                    "Unsupported macOS Steam native architecture '" + architecture
+                            + "'. This build supports Apple Silicon and Intel 64-bit Java runtimes"
+            );
+        }
+        if (!x64) {
             throw new IOException(
                     "Unsupported Steam native architecture '" + architecture
                             + "'. This build requires a 64-bit x86 Java runtime"
@@ -105,7 +120,8 @@ final class SteamNativeLibraryLoader implements SteamLibraryLoader {
             return new NativeNames("linux-x64", "libsteam_api.so", "libsteamworks4j.so");
         }
         throw new IOException(
-                "Unsupported operating system '" + osName + "'. This build supports Windows x64 and Linux x64"
+                "Unsupported operating system '" + osName
+                        + "'. This build supports Windows x64, Linux x64, and macOS x64/ARM64"
         );
     }
 
